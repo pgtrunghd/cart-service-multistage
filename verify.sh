@@ -24,6 +24,7 @@ print(f'| Multi-stage (JRE + app.jar) | {b} | {b/1e6:.2f} |')
 print(f'\nReduction: **{(a-b)/1e6:.2f} MB ({(a-b)/a*100:.2f}%)**.')
 print(f'\nPlatform: {multi["Os"]}/{multi["Architecture"]}.')
 print('\nThe 150 MB figure in the assignment is an estimate, not a fixed threshold.')
+print('\nThese are the API Size values. See docker-images.txt for the separate Docker CLI display; do not mix these metrics.')
 PY
 
 # Prove raw project source and build tools do not remain in the runtime image.
@@ -35,7 +36,7 @@ cleanup() { docker rm -f "$container" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 port=$(docker port "$container" 8080/tcp | awk -F: '{print $NF}')
 if ! curl --fail --silent --show-error --retry 30 --retry-delay 1 \
-  --retry-connrefused --max-time 3 "http://127.0.0.1:$port/cart" > evidence/cart-response.json; then
+  --retry-all-errors --max-time 3 "http://127.0.0.1:$port/cart" > evidence/cart-response.json; then
   docker logs "$container"
   exit 1
 fi
