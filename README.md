@@ -39,14 +39,31 @@ Hai image cùng kiến trúc và cùng mã nguồn để so sánh có ý nghĩa.
 
 ## Kết quả kiểm chứng
 
-Workflow `Verify multi-stage Docker build` chạy trên GitHub-hosted Ubuntu runner.
-Log và artifact `multistage-evidence` cung cấp số đo thực tế sau mỗi lần chạy.
-Tại thời điểm tạo repository, chưa có kết quả đo thành công; không dùng số liệu giả định.
-Docker cục bộ trong phiên công cụ bị hạn chế truy cập socket. Kết quả CI, nếu thành công,
-được ghi rõ là kết quả trên runner, không phải ảnh Terminal máy cá nhân.
+[GitHub Actions thành công](https://github.com/pgtrunghd/cart-service-multistage/actions/runs/50504065765)
+ngày 19/12/2026. Môi trường: GitHub-hosted Ubuntu, linux/amd64.
+Hai image build thành công; runtime không còn `/app/src`, Gradle Wrapper hoặc `javac`.
+Container khởi động thành công, `GET /cart` trả về `{"items":[],"total":0}`;
+log kết thúc bằng `MULTISTAGE_OK`.
 
-Mốc dưới 150 MB trong đề là ước lượng: dung lượng phụ thuộc tag base image,
-kiến trúc CPU và thư viện của ứng dụng. Kết luận dựa trên số byte đo được.
+| Chỉ số đo | Single-stage | Multi-stage |
+|---|---:|---:|
+| Hiển thị bằng `docker images` | 1,01 GB | 304 MB |
+| Trường `Size` từ `docker image inspect` (byte) | 385.118.776 | 88.908.311 |
+| Trường `Size` quy đổi MB thập phân | 385,12 MB | 88,91 MB |
+
+Theo trường `Size` của API: giảm **296,21 MB (76,91%)**.
+Số hiển thị của Docker CLI và trường `Size` không trùng nhau trong lần chạy này;
+bảng giữ riêng hai cách đo, không trộn chúng khi tính tỷ lệ.
+Mốc 150 MB trong đề là ước lượng; thực tế `docker images` ở môi trường CI này hiển thị 304 MB.
+
+Xem [trích log thực tế](ci-result.txt) và artifact `multistage-evidence`
+trong lần chạy thành công để lấy `docker-images.txt`, `images.json`, `size-report.md`,
+`cart-response.json`, `runtime.log` và log kiểm chứng đầy đủ.
+
+Docker cục bộ trong phiên công cụ bị hạn chế truy cập socket.
+Các kết quả trên được đo trên runner GitHub Actions, không phải Terminal máy cá nhân.
+
+![Ảnh báo cáo CI thành công, số đo bằng docker image inspect](ci-success.png)
 
 ## Nộp bài
 

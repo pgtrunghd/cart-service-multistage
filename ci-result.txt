@@ -1,0 +1,9 @@
+2026-12-19T15:20:35.8066873Z cart-service   multi     4cbc22211404   304MB
+2026-12-19T15:20:35.8067713Z cart-service   single    70abf08040a0   1.01GB
+2026-12-19T15:20:35.8787559Z | Single-stage (JDK + build files) | 385118776 | 385.12 |
+2026-12-19T15:20:35.8787996Z | Multi-stage (JRE + app.jar) | 88908311 | 88.91 |
+2026-12-19T15:20:35.8788385Z Reduction: **296.21 MB (76.91%)**.
+2026-12-19T15:20:35.8788702Z Platform: linux/amd64.
+2026-12-19T15:20:38.5871063Z Runtime smoke test passed: {'items': [], 'total': 0}
+2026-12-19T15:20:38.6132859Z MULTISTAGE_OK
+
