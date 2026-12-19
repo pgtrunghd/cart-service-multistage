@@ -1,0 +1,30 @@
+name: Verify multi-stage Docker build
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'evidence/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build images, compare sizes and smoke-test runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash verify.sh 2>&1 | tee verification.log
+          cat evidence/size-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload measured evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: multistage-evidence
+          path: |
+            evidence/
+            verification.log
