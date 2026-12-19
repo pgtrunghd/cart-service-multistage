@@ -1,23 +1,59 @@
-# QuickBite Cart Service
+# Bài 2: Hoàn thiện Dockerfile Multi-stage Build
 
-Bài 1: Sửa lỗi cấu hình GitHub Actions cơ bản.
+Bài tập: https://portal.rikkei.edu.vn/learn/212/homework/9390
 
-Ứng dụng Spring Boot tối giản dùng Java 17, Gradle Wrapper; `GET /cart` trả về giỏ hàng rỗng.
+## Hai chỗ trống cần điền
 
-## Phân tích và sửa lỗi
-
-1. Cấu hình ban đầu: `runs-on` và `steps` ngang hàng với `build`, làm cấu trúc job không hợp lệ. Run: https://github.com/pgtrunghd/quickbite-cart-service/actions/runs/49573622386
-2. Sửa thụt lề: đặt `runs-on`, `steps` bên trong job `build`, và các bước bên trong `steps`.
-3. Run tiếp theo chạy được checkout và setup Java nhưng build báo `./gradlew: Permission denied`, exit code 126: https://github.com/pgtrunghd/quickbite-cart-service/actions/runs/49573707577
-4. Nguyên nhân: file `gradlew` được lưu trong Git với mode `100644`, chưa có quyền thực thi trên Linux. Thêm bước `chmod +x gradlew` trước `./gradlew bootJar`.
-
-## Chạy cục bộ
-
-```bash
-chmod +x gradlew
-./gradlew bootJar
+```dockerfile
+FROM eclipse-temurin:17-jre-alpine
+COPY --from=builder /app/build/libs/app.jar app.jar
 ```
 
-File JAR được tạo trong `build/libs/`.
+Stage `builder` dùng JDK 17 và Gradle Wrapper để tạo executable Spring Boot JAR.
+Stage runtime dùng JRE 17 và chỉ nhận JAR qua `COPY --from=builder`.
+Mã nguồn thô, JDK, Gradle Wrapper và cache build không được sao chép sang runtime.
+JAR vẫn chứa bytecode có thể phân tích; multi-stage không phải cơ chế mã hóa mã nguồn.
 
-Workflow: [.github/workflows/ci.yml](.github/workflows/ci.yml).
+`bootJar.archiveFileName = 'app.jar'` giúp chọn chính xác executable JAR,
+tránh lấy nhầm `*-plain.jar`. Dockerfile cấp quyền chạy cho `gradlew` trước khi build.
+
+## Mã nguồn
+
+Giữ ứng dụng Java 17 của [quickbite-cart-service](https://github.com/pgtrunghd/quickbite-cart-service/tree/524120a71c0d13c8f05de05d938d01d4ee78af5b).
+API `GET /cart` trả về `{"items":[],"total":0}`.
+Thay đổi cấu hình Gradle duy nhất: cố định tên executable JAR thành `app.jar`.
+
+## Build và đo tại máy cục bộ
+
+Yêu cầu Docker đang chạy, Python 3 và curl. Chạy:
+
+```bash
+bash verify.sh
+docker images --filter 'reference=cart-service:*'
+```
+
+Script build cùng ứng dụng bằng `Dockerfile.single` và `Dockerfile`, xuất bảng
+`docker images`, đo byte bằng `docker image inspect`, tính phần trăm giảm,
+kiểm tra runtime không chứa source/Gradle/JDK và gọi API của container thật.
+Hai image cùng kiến trúc và cùng mã nguồn để so sánh có ý nghĩa.
+
+## Kết quả kiểm chứng
+
+Workflow `Verify multi-stage Docker build` chạy trên GitHub-hosted Ubuntu runner.
+Log và artifact `multistage-evidence` cung cấp số đo thực tế sau mỗi lần chạy.
+Tại thời điểm tạo repository, chưa có kết quả đo thành công; không dùng số liệu giả định.
+Docker cục bộ trong phiên công cụ bị hạn chế truy cập socket. Kết quả CI, nếu thành công,
+được ghi rõ là kết quả trên runner, không phải ảnh Terminal máy cá nhân.
+
+Mốc dưới 150 MB trong đề là ước lượng: dung lượng phụ thuộc tag base image,
+kiến trúc CPU và thư viện của ứng dụng. Kết luận dựa trên số byte đo được.
+
+## Nộp bài
+
+Dockerfile hoàn chỉnh nằm tại thư mục gốc. Đề yêu cầu thêm ảnh Terminal máy cục bộ
+chạy `docker images` so sánh hai image; chụp sau khi chạy `bash verify.sh` tại máy cá nhân.
+
+## Tài liệu chính thức
+
+- https://docs.docker.com/build/building/multi-stage/
+- https://hub.docker.com/_/eclipse-temurin

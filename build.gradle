@@ -26,3 +26,9 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// Stable artifact name prevents copying the non-executable plain JAR.
+tasks.named('bootJar') {
+    archiveFileName = 'app.jar'
+}
+

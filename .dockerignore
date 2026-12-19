@@ -1,0 +1,9 @@
+.git
+.github
+.gradle
+build
+evidence
+*.log
+.env
+.env.*
+.DS_Store
